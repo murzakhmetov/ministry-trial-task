@@ -171,6 +171,31 @@ describe("GET /api/moderator/requests", () => {
 });
 
 describe("PATCH /api/moderator/requests/[id]", () => {
+  it("без сессии и с поддельной сессией — 401 и запись не меняется", async () => {
+    const record = await createOne();
+    const unauth = await patchRequest(
+      makeRequest(`/api/moderator/requests/${record.id}`, {
+        method: "PATCH",
+        body: { status: "in_progress", publicReply: "Взлом" },
+      }),
+      routeParams(record.id),
+    );
+    expect(unauth.status).toBe(401);
+
+    const forged = `${SESSION_COOKIE}=${createSessionToken("wrong-secret-123456789", Date.now())}`;
+    const forgedRes = await patchRequest(
+      makeRequest(`/api/moderator/requests/${record.id}`, {
+        method: "PATCH",
+        body: { status: "in_progress" },
+        cookie: forged,
+      }),
+      routeParams(record.id),
+    );
+    expect(forgedRes.status).toBe(401);
+
+    const fresh = findByCode(db, record.code);
+    expect(fresh).toMatchObject({ status: "new", publicReply: null });
+  });
 
   it("с сессией — меняет статус и ответ", async () => {
     const record = await createOne();
