@@ -3,18 +3,28 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
-import { STATUSES, STATUS_LABELS, type Status } from "@/lib/constants";
+import {
+  CATEGORIES,
+  CATEGORY_LABELS,
+  STATUSES,
+  STATUS_LABELS,
+  type Category,
+  type Status,
+} from "@/lib/constants";
 import type { ModeratorRequestView } from "@/lib/service";
 import RequestCard from "./RequestCard";
 import { Card, ErrorMessage, secondaryButtonClass } from "./ui";
 
 type Filter = Status | "all";
+type CategoryFilter = Category | "all";
 
 const FILTERS: Filter[] = ["all", ...STATUSES];
+const CATEGORY_FILTERS: CategoryFilter[] = ["all", ...CATEGORIES];
 
 export default function ModeratorDashboard() {
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [reloadKey, setReloadKey] = useState(0);
   const [requests, setRequests] = useState<ModeratorRequestView[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,7 +32,11 @@ export default function ModeratorDashboard() {
 
   useEffect(() => {
     let cancelled = false;
-    const query = filter === "all" ? "" : `?status=${filter}`;
+    const params = new URLSearchParams();
+    if (filter !== "all") params.set("status", filter);
+    if (categoryFilter !== "all") params.set("category", categoryFilter);
+    const qs = params.toString();
+    const query = qs ? `?${qs}` : "";
     apiFetch<{ requests: ModeratorRequestView[] }>(`/api/moderator/requests${query}`).then(
       (result) => {
         if (cancelled) return;
@@ -42,12 +56,18 @@ export default function ModeratorDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [filter, reloadKey, router]);
+  }, [filter, categoryFilter, reloadKey, router]);
 
   function changeFilter(next: Filter) {
     if (next === filter) return;
     setLoading(true);
     setFilter(next);
+  }
+
+  function changeCategoryFilter(next: CategoryFilter) {
+    if (next === categoryFilter) return;
+    setLoading(true);
+    setCategoryFilter(next);
   }
 
   function handleUpdated(updated: ModeratorRequestView) {
@@ -90,6 +110,26 @@ export default function ModeratorDashboard() {
               }`}
             >
               {value === "all" ? "Все" : STATUS_LABELS[value]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="-mx-4 overflow-x-auto px-4" role="group" aria-label="Фильтр по категории">
+        <div className="flex w-max gap-2">
+          {CATEGORY_FILTERS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={categoryFilter === value}
+              onClick={() => changeCategoryFilter(value)}
+              className={`min-h-10 rounded-full border px-4 text-sm ${
+                categoryFilter === value
+                  ? "border-slate-900 bg-slate-900 text-white"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {value === "all" ? "Все категории" : CATEGORY_LABELS[value]}
             </button>
           ))}
         </div>

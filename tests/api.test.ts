@@ -168,6 +168,40 @@ describe("GET /api/moderator/requests", () => {
     expect((await res.json()).requests).toEqual([]);
     expect((await listRequests(makeRequest("/api/moderator/requests?status=done", { cookie }))).status).toBe(400);
   });
+
+  it("фильтр по категории, комбинированный фильтр и 400 на неизвестную категорию", async () => {
+    const tech = await createOne("Проектор");
+    const ideaRes = await createRequest(
+      makeRequest("/api/requests", {
+        method: "POST",
+        body: { category: "idea", text: "Книжная полка" },
+        cookie: `${DEVICE_COOKIE}=${DEVICE}`,
+      }),
+    );
+    expect(ideaRes.status).toBe(201);
+    const cookie = validSessionCookie();
+
+    await patchRequest(
+      makeRequest(`/api/moderator/requests/${tech.id}`, {
+        method: "PATCH",
+        body: { status: "in_progress" },
+        cookie,
+      }),
+      routeParams(tech.id),
+    );
+
+    const byIdea = await listRequests(makeRequest("/api/moderator/requests?category=idea", { cookie }));
+    expect(byIdea.status).toBe(200);
+    expect((await byIdea.json()).requests.map((r: { text: string }) => r.text)).toEqual(["Книжная полка"]);
+
+    const combined = await listRequests(
+      makeRequest("/api/moderator/requests?status=in_progress&category=tech", { cookie }),
+    );
+    expect(combined.status).toBe(200);
+    expect((await combined.json()).requests.map((r: { text: string }) => r.text)).toEqual(["Проектор"]);
+
+    expect((await listRequests(makeRequest("/api/moderator/requests?category=sport", { cookie }))).status).toBe(400);
+  });
 });
 
 describe("PATCH /api/moderator/requests/[id]", () => {

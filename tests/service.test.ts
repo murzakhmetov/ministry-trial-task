@@ -111,6 +111,31 @@ describe("список модератора", () => {
     expect(listForModerator(deps, "resolved")).toEqual([]);
   });
 
+  it("фильтр по категории и комбинация статус + категория", () => {
+    const deps = createTestDeps();
+    const resTech = submitRequest(deps, "44444444-4444-4444-8444-444444444444", {
+      category: "tech",
+      text: "проектор",
+    });
+    const resIdea = submitRequest(deps, "55555555-5555-4555-8555-555555555555", {
+      category: "idea",
+      text: "шахматы",
+    });
+    const resTech2 = submitRequest(deps, "66666666-6666-4666-8666-666666666666", {
+      category: "tech",
+      text: "микрофон",
+    });
+    if (!resTech.ok || !resIdea.ok || !resTech2.ok) throw new Error("submit failed");
+
+    const tech2Id = findByCode(deps.db, resTech2.code)!.id;
+    updateByModerator(deps, tech2Id, { status: "in_progress" });
+
+    expect(listForModerator(deps, undefined, "idea").map((r) => r.text)).toEqual(["шахматы"]);
+    expect(listForModerator(deps, undefined, "tech").map((r) => r.text)).toEqual(["микрофон", "проектор"]);
+    expect(listForModerator(deps, "in_progress", "tech").map((r) => r.text)).toEqual(["микрофон"]);
+    expect(listForModerator(deps, "in_progress", "idea")).toEqual([]);
+  });
+
   it("модератор видит текст и кабинет, но не device_id", () => {
     const deps = createTestDeps();
     submit(deps, "текст");

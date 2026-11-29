@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS requests (
 );
 CREATE INDEX IF NOT EXISTS idx_requests_device_created ON requests (device_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_requests_status_created ON requests (status, created_at);
+CREATE INDEX IF NOT EXISTS idx_requests_category_created ON requests (category, created_at);
 `;
 
 type TransactionMode = "DEFERRED" | "IMMEDIATE" | "EXCLUSIVE";
