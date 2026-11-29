@@ -90,6 +90,15 @@ describe("страница статуса", () => {
 });
 
 describe("список модератора", () => {
+  it("новые обращения сверху", () => {
+    const deps = createTestDeps();
+    submit(deps, "первое", "44444444-4444-4444-8444-444444444444");
+    deps.clock.advance(MINUTE);
+    submit(deps, "второе", "55555555-5555-4555-8555-555555555555");
+    deps.clock.advance(MINUTE);
+    submit(deps, "третье", "66666666-6666-4666-8666-666666666666");
+    expect(listForModerator(deps).map((r) => r.text)).toEqual(["третье", "второе", "первое"]);
+  });
 
   it("фильтр по статусу", () => {
     const deps = createTestDeps();
