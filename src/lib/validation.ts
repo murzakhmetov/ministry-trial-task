@@ -53,6 +53,8 @@ export const loginSchema = z.object({
 
 export const statusFilterSchema = z.enum(STATUSES).optional();
 
+export const categoryFilterSchema = z.enum(CATEGORIES).optional();
+
 /** Первое сообщение об ошибке zod в виде строки для ответа API. */
 export function firstIssueMessage(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Некорректные данные";
