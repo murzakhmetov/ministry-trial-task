@@ -52,8 +52,10 @@ describe("переходы статусов", () => {
 });
 
 describe("причина отклонения", () => {
-  it('"" — не причина', () => {
+  it('"" и одни пробелы — не причина', () => {
     expect(isValidRejectionReason("")).toBe(false);
+    expect(isValidRejectionReason("   ")).toBe(false);
+    expect(isValidRejectionReason("\n\t ")).toBe(false);
   });
 
   it('"ok" — причина', () => {
@@ -90,9 +92,12 @@ describe("applyModeratorUpdate", () => {
     });
   });
 
-  it('отклонение с причиной "" — reason_required', () => {
+  it('отклонение с причиной "" или из одних пробелов — reason_required', () => {
     expect(
       applyModeratorUpdate(fields("new"), { status: "rejected", rejectionReason: "" }),
+    ).toMatchObject({ ok: false, code: "reason_required" });
+    expect(
+      applyModeratorUpdate(fields("new"), { status: "rejected", rejectionReason: "   \n\t " }),
     ).toMatchObject({ ok: false, code: "reason_required" });
   });
 
