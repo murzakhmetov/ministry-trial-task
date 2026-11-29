@@ -196,6 +196,7 @@ describe("PATCH /api/moderator/requests/[id]", () => {
       );
     expect((await call(record.id, { status: "resolved" })).status).toBe(409);
     expect((await call(record.id, { status: "rejected", rejectionReason: "" })).status).toBe(400);
+    expect((await call(record.id, { status: "rejected", rejectionReason: "   " })).status).toBe(400);
     expect((await call(9999, { status: "in_progress" })).status).toBe(404);
     expect((await call("abc", { status: "in_progress" })).status).toBe(400);
   });
